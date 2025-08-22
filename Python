@@ -1,0 +1,39 @@
+import pandas as pd
+import requests
+import ta 
+
+def get_binance_klines(symbol="BTCUSDT", interval="1h", limit=100):
+    url = "https://api.binance.com/api/v3/klines"
+    params = {"symbol": symbol, "interval": interval, "limit": limit}
+    response = requests.get(url, params=params)
+    data = response.json()
+
+    df = pd.DataFrame(data, columns=[
+        "timestamp", "open", "high", "low", "close", "volume",
+        "close_time", "quote_asset_volume", "trades",
+        "taker_buy_base", "taker_buy_quote", "ignore"
+    ])
+    
+    df["timestamp"] = pd.to_datetime(df["timestamp"], unit="ms")
+    df["open"] = df["open"].astype(float)
+    df["high"] = df["high"].astype(float)
+    df["low"] = df["low"].astype(float)
+    df["close"] = df["close"].astype(float)
+    df["volume"] = df["volume"].astype(float)
+    
+    return df[["timestamp", "open", "high", "low", "close", "volume"]]
+
+btc = get_binance_klines("BTCUSDT", "1h", 200)
+eth = get_binance_klines("ETHUSDT", "1h", 200)
+
+btc["SMA_14"] = btc["close"].rolling(window=14).mean()
+btc["RSI_14"] = ta.momentum.RSIIndicator(btc["close"], window=14).rsi()
+
+eth["SMA_14"] = eth["close"].rolling(window=14).mean()
+eth["RSI_14"] = ta.momentum.RSIIndicator(eth["close"], window=14).rsi()
+
+print("Últimos dados BTC:")
+print(btc.tail())
+
+print("\nÚltimos dados ETH:")
+print(eth.tail())
